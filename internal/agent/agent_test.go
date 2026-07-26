@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	models "github.com/crystl777/go-musthave-metrics-tpl.git/internal/model"
 )
@@ -23,7 +24,7 @@ func TestSendHTTP(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	a := New(server.URL)
+	a := New(server.URL, 2*time.Second, 10*time.Second)
 	v := 42.5
 	a.sendHTTP([]models.Metrics{
 		{ID: "Alloc", MType: models.Gauge, Value: &v},

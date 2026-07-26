@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"net/http"
 
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/handler"
@@ -10,12 +11,15 @@ import (
 )
 
 func main() {
+	addr := flag.String("a", "localhost:8080", "server address")
+	flag.Parse()
+
 	storage := repository.NewMemStorage()
 	metrics := service.NewMetrics(storage)
 	h := handler.NewMetricsHandler(metrics)
 	r := router.NewMetricsRouter(*h)
 
-	err := http.ListenAndServe(":8080", r)
+	err := http.ListenAndServe(*addr, r)
 	if err != nil {
 		return
 	}

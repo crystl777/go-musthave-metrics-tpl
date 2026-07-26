@@ -21,12 +21,12 @@ type Agent struct {
 	metrics        []models.Metrics
 }
 
-func New(serverURL string) *Agent {
+func New(serverURL string, pollInterval, reportInterval time.Duration) *Agent {
 	return &Agent{
 		client:         &http.Client{Timeout: 5 * time.Second},
 		serverURL:      serverURL,
-		pollInterval:   2 * time.Second,
-		reportInterval: 10 * time.Second,
+		pollInterval:   pollInterval,
+		reportInterval: reportInterval,
 	}
 }
 
@@ -71,7 +71,7 @@ func (a *Agent) CollectMetrics() {
 		)
 		a.metrics = list
 		a.mu.Unlock()
-		time.Sleep(2 * time.Second)
+		time.Sleep(a.pollInterval)
 	}
 
 }
