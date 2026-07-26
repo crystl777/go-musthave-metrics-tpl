@@ -1,10 +1,13 @@
 package handler
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/service"
+	"github.com/go-chi/chi/v5"
 )
 
 type MetricsHandler struct {
@@ -16,20 +19,9 @@ func NewMetricsHandler(svc *service.Metrics) *MetricsHandler {
 }
 
 func (h *MetricsHandler) Update(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
-
-	ct := r.Header.Get("Content-Type")
-	if ct != "text/plain" {
-		http.Error(w, "unsupported content type", http.StatusBadRequest)
-		return
-	}
-
-	metricType := r.PathValue("type")
-	metricName := r.PathValue("name")
-	metricValue := r.PathValue("value")
+	metricType := chi.URLParam(r, "type")
+	metricName := chi.URLParam(r, "name")
+	metricValue := chi.URLParam(r, "value")
 
 	switch metricType {
 	case "gauge":
@@ -60,4 +52,28 @@ func (h *MetricsHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	return
+}
+
+func (s *MetricsHandler) GetAccumulated(w http.ResponseWriter, r *http.Request) {
+	metricType := chi.URLParam(r, "type")
+	metricName := chi.URLParam(r, "name")
+
+	gauge, counter, err := s.service.GetAccumulated(metricType, metricName)
+	if errors.Is(err, service.ErrNotFound) {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	switch metricType {
+	case "gauge":
+		fmt.Fprintf(w, "%v", gauge)
+	case "counter":
+		fmt.Fprintf(w, "%d", counter)
+	}
 }
