@@ -42,8 +42,12 @@ func TestUpdate(t *testing.T) {
 			wantStatus: http.StatusOK,
 			check: func(t *testing.T, storage *repository.MemStorage) {
 				t.Helper()
-				if storage.Gauge["Alloc"] != 16.5 {
-					t.Errorf("Gauge[Alloc] = %v, want 16.5", storage.Gauge["Alloc"])
+				gauge, ok := storage.GetGauge("Alloc")
+				if !ok {
+					t.Fatal("GetGauge(Alloc): not found")
+				}
+				if gauge != 16.5 {
+					t.Errorf("GetGauge(Alloc) = %v, want 16.5", gauge)
 				}
 			},
 		},
@@ -66,8 +70,12 @@ func TestUpdate(t *testing.T) {
 			wantStatus: http.StatusOK,
 			check: func(t *testing.T, storage *repository.MemStorage) {
 				t.Helper()
-				if storage.Counter["PollCount"] != 3 {
-					t.Errorf("Counter[PollCount] = %v, want 3", storage.Counter["PollCount"])
+				counter, ok := storage.GetCounter("PollCount")
+				if !ok {
+					t.Fatal("GetCounter(PollCount): not found")
+				}
+				if counter != 3 {
+					t.Errorf("GetCounter(PollCount) = %v, want 3", counter)
 				}
 			},
 		},

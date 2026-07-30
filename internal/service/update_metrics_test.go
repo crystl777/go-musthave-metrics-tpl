@@ -13,8 +13,12 @@ func TestUpdateGauge(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateGauge returned error: %v", err)
 	}
-	if gauge := storage.Gauge["Alloc"]; gauge != 16.5 {
-		t.Errorf("Gauge[Alloc] = %v, want 16.5", gauge)
+	gauge, ok := storage.GetGauge("Alloc")
+	if !ok {
+		t.Fatal("GetGauge(Alloc): not found")
+	}
+	if gauge != 16.5 {
+		t.Errorf("GetGauge(Alloc) = %v, want 16.5", gauge)
 	}
 }
 func TestUpdateCounter(t *testing.T) {
@@ -26,7 +30,11 @@ func TestUpdateCounter(t *testing.T) {
 	if err := metrics.UpdateCounter("PollCount", 3); err != nil {
 		t.Fatalf("UpdateCounter returned error: %v", err)
 	}
-	if counter := storage.Counter["PollCount"]; counter != 5 {
-		t.Errorf("Counter[PollCount] = %v, need 5", counter)
+	counter, ok := storage.GetCounter("PollCount")
+	if !ok {
+		t.Fatal("GetCounter(PollCount): not found")
+	}
+	if counter != 5 {
+		t.Errorf("GetCounter(PollCount) = %v, need 5", counter)
 	}
 }
