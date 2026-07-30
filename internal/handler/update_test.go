@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/repository"
@@ -178,5 +179,31 @@ func TestGetAccumulated(t *testing.T) {
 				t.Errorf("body = %q, want %q", rr.Body.String(), tt.wantBody)
 			}
 		})
+	}
+}
+
+func TestList(t *testing.T) {
+	h, storage := newTestHandler()
+	storage.UpdateGauge("Alloc", 16.5)
+	storage.UpdateCounter("PollCount", 3)
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rr := httptest.NewRecorder()
+
+	h.List(rr, req)
+
+	if rr.Code != http.StatusOK {
+		t.Errorf("status = %d, want %d", rr.Code, http.StatusOK)
+	}
+	ct := rr.Header().Get("Content-Type")
+	if ct != "text/html; charset=utf-8" {
+		t.Errorf("Content-Type = %q, want text/html; charset=utf-8", ct)
+	}
+	body := rr.Body.String()
+	if !strings.Contains(body, "Alloc") || !strings.Contains(body, "16.5") {
+		t.Errorf("body missing gauge Alloc: %q", body)
+	}
+	if !strings.Contains(body, "PollCount") || !strings.Contains(body, "3") {
+		t.Errorf("body missing counter PollCount: %q", body)
 	}
 }

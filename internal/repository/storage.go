@@ -35,3 +35,19 @@ func (m *MemStorage) GetCounter(name string) (int64, bool) {
 	}
 	return value, true
 }
+
+func (m *MemStorage) GetGauges() map[string]float64 {
+	result := make(map[string]float64, len(m.gauge))
+	for name, value := range m.gauge {
+		result[name] = value
+	}
+	return result
+}
+
+func (m *MemStorage) GetCounters() map[string]int64 {
+	result := make(map[string]int64, len(m.counter))
+	for name, value := range m.counter {
+		result[name] = value
+	}
+	return result
+}

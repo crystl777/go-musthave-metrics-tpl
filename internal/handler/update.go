@@ -3,12 +3,26 @@ package handler
 import (
 	"errors"
 	"fmt"
+	"html/template"
 	"net/http"
 	"strconv"
 
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/service"
 	"github.com/go-chi/chi/v5"
 )
+
+var metricsPageTmpl = template.Must(template.New("metrics").Parse(`<!DOCTYPE html>
+<html>
+<head><title>Metrics</title></head>
+<body>
+<h1>Metrics</h1>
+<ul>
+{{range .}}
+<li>{{.Name}}: {{.Value}}</li>
+{{end}}
+</ul>
+</body>
+</html>`))
 
 type MetricsHandler struct {
 	service *service.Metrics
@@ -75,5 +89,13 @@ func (s *MetricsHandler) GetAccumulated(w http.ResponseWriter, r *http.Request) 
 		fmt.Fprintf(w, "%v", gauge)
 	case "counter":
 		fmt.Fprintf(w, "%d", counter)
+	}
+}
+
+func (h *MetricsHandler) List(w http.ResponseWriter, r *http.Request) {
+	items := h.service.ListAll()
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := metricsPageTmpl.Execute(w, items); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }

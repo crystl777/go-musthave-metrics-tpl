@@ -38,3 +38,22 @@ func TestUpdateCounter(t *testing.T) {
 		t.Errorf("GetCounter(PollCount) = %v, need 5", counter)
 	}
 }
+
+func TestListAll(t *testing.T) {
+	storage := repository.NewMemStorage()
+	metrics := NewMetrics(storage)
+	_ = metrics.UpdateGauge("Alloc", 16.5)
+	_ = metrics.UpdateCounter("PollCount", 3)
+
+	items := metrics.ListAll()
+	got := make(map[string]string, len(items))
+	for _, item := range items {
+		got[item.Name] = item.Value
+	}
+	if got["Alloc"] != "16.5" {
+		t.Errorf("Alloc = %q, want 16.5", got["Alloc"])
+	}
+	if got["PollCount"] != "3" {
+		t.Errorf("PollCount = %q, want 3", got["PollCount"])
+	}
+}

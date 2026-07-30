@@ -10,10 +10,17 @@ type MetricsStorage interface {
 	UpdateCounter(name string, value int64)
 	GetGauge(name string) (float64, bool)
 	GetCounter(name string) (int64, bool)
+	GetGauges() map[string]float64
+	GetCounters() map[string]int64
 }
 
 type Metrics struct {
 	storage MetricsStorage
+}
+
+type MetricItem struct {
+	Name  string
+	Value string
 }
 
 var ErrNotFound = errors.New("metric not found")
@@ -52,4 +59,17 @@ func (s *Metrics) GetAccumulated(typeName, name string) (float64, int64, error) 
 	default:
 		return 0, 0, fmt.Errorf("%w: %s", ErrInvalidType, typeName)
 	}
+}
+
+func (s *Metrics) ListAll() []MetricItem {
+	gauges := s.storage.GetGauges()
+	counters := s.storage.GetCounters()
+	items := make([]MetricItem, 0, len(gauges)+len(counters))
+	for name, value := range gauges {
+		items = append(items, MetricItem{Name: name, Value: fmt.Sprintf("%v", value)})
+	}
+	for name, value := range counters {
+		items = append(items, MetricItem{Name: name, Value: fmt.Sprintf("%d", value)})
+	}
+	return items
 }
