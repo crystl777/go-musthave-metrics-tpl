@@ -2,6 +2,7 @@ package main
 
 import (
 	"flag"
+	"log"
 	"net/http"
 
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/handler"
@@ -21,6 +22,7 @@ func main() {
 
 	err := http.ListenAndServe(*addr, r)
 	if err != nil {
+		log.Println(err)
 		return
 	}
 }

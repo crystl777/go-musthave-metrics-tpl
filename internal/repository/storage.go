@@ -1,12 +1,5 @@
 package repository
 
-type MetricsStorage interface {
-	UpdateGauge(name string, value float64)
-	UpdateCounter(name string, value int64)
-	GetGauge(name string) (float64, bool)
-	GetCounter(name string) (int64, bool)
-}
-
 type MemStorage struct {
 	Gauge   map[string]float64
 	Counter map[string]int64

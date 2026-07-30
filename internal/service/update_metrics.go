@@ -3,18 +3,23 @@ package service
 import (
 	"errors"
 	"fmt"
-
-	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/repository"
 )
 
+type MetricsStorage interface {
+	UpdateGauge(name string, value float64)
+	UpdateCounter(name string, value int64)
+	GetGauge(name string) (float64, bool)
+	GetCounter(name string) (int64, bool)
+}
+
 type Metrics struct {
-	storage repository.MetricsStorage
+	storage MetricsStorage
 }
 
 var ErrNotFound = errors.New("metric not found")
 var ErrInvalidType = errors.New("invalid metric type")
 
-func NewMetrics(storage repository.MetricsStorage) *Metrics {
+func NewMetrics(storage MetricsStorage) *Metrics {
 	return &Metrics{
 		storage: storage,
 	}

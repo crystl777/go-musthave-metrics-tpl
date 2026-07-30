@@ -19,6 +19,7 @@ type Agent struct {
 	reportInterval time.Duration
 	mu             sync.Mutex
 	metrics        []models.Metrics
+	pollCount      int64
 }
 
 func New(serverURL string, pollInterval, reportInterval time.Duration) *Agent {
@@ -31,13 +32,10 @@ func New(serverURL string, pollInterval, reportInterval time.Duration) *Agent {
 }
 
 func (a *Agent) CollectMetrics() {
-	var pollCount int64
 	for {
 		list := []models.Metrics{}
 		var ms runtime.MemStats
 		runtime.ReadMemStats(&ms)
-		pollCount++
-		a.mu.Lock()
 		list = append(list,
 			models.Metrics{ID: "Alloc", MType: models.Gauge, Value: floatPtr(float64(ms.Alloc))},
 			models.Metrics{ID: "BuckHashSys", MType: models.Gauge, Value: floatPtr(float64(ms.BuckHashSys))},
@@ -66,10 +64,13 @@ func (a *Agent) CollectMetrics() {
 			models.Metrics{ID: "StackSys", MType: models.Gauge, Value: floatPtr(float64(ms.StackSys))},
 			models.Metrics{ID: "Sys", MType: models.Gauge, Value: floatPtr(float64(ms.Sys))},
 			models.Metrics{ID: "TotalAlloc", MType: models.Gauge, Value: floatPtr(float64(ms.TotalAlloc))},
-			models.Metrics{ID: "PollCount", MType: models.Counter, Delta: intPtr(pollCount)},
 			models.Metrics{ID: "RandomValue", MType: models.Gauge, Value: floatPtr(rand.Float64())},
 		)
-		a.metrics = list
+		a.mu.Lock()
+		a.pollCount++
+		a.metrics = append(list, models.Metrics{
+			ID: "PollCount", MType: models.Counter, Delta: intPtr(a.pollCount),
+		})
 		a.mu.Unlock()
 		time.Sleep(a.pollInterval)
 	}
@@ -88,6 +89,7 @@ func (a *Agent) SendMetrics() {
 		batch := make([]models.Metrics, len(a.metrics))
 		copy(batch, a.metrics)
 		a.metrics = a.metrics[:0]
+		a.pollCount = 0
 		a.mu.Unlock()
 		a.sendHTTP(batch)
 	}
@@ -125,7 +127,7 @@ func (a *Agent) sendHTTP(batch []models.Metrics) {
 		}
 		err = resp.Body.Close()
 		if err != nil {
-			return
+			continue
 		}
 	}
 }
