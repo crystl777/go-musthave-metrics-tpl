@@ -2,7 +2,6 @@ package handler
 
 import (
 	"errors"
-	"fmt"
 	"html/template"
 	"net/http"
 	"strconv"
@@ -86,9 +85,9 @@ func (s *MetricsHandler) GetAccumulated(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusOK)
 	switch metricType {
 	case "gauge":
-		fmt.Fprintf(w, "%v", gauge)
+		w.Write([]byte(strconv.FormatFloat(gauge, 'f', -1, 64)))
 	case "counter":
-		fmt.Fprintf(w, "%d", counter)
+		w.Write([]byte(strconv.FormatInt(counter, 10)))
 	}
 }
 

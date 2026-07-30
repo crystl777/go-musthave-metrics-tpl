@@ -47,13 +47,13 @@ func (s *Metrics) GetAccumulated(typeName, name string) (float64, int64, error) 
 	case "gauge":
 		value, ok := s.storage.GetGauge(name)
 		if !ok {
-			return 0, 0, ErrNotFound
+			return 0, 0, fmt.Errorf("%w: %q", ErrNotFound, name)
 		}
 		return value, 0, nil
 	case "counter":
 		value, ok := s.storage.GetCounter(name)
 		if !ok {
-			return 0, 0, ErrNotFound
+			return 0, 0, fmt.Errorf("%w: %q", ErrNotFound, name)
 		}
 		return 0, value, nil
 	default:
