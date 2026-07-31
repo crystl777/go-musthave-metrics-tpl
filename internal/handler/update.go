@@ -45,6 +45,7 @@ func (h *MetricsHandler) Update(w http.ResponseWriter, r *http.Request) {
 		}
 		err = h.service.UpdateGauge(metricName, v)
 		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
@@ -56,6 +57,7 @@ func (h *MetricsHandler) Update(w http.ResponseWriter, r *http.Request) {
 		}
 		err = h.service.UpdateCounter(metricName, v)
 		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 	default:
@@ -67,11 +69,11 @@ func (h *MetricsHandler) Update(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (s *MetricsHandler) GetAccumulated(w http.ResponseWriter, r *http.Request) {
+func (h *MetricsHandler) GetAccumulated(w http.ResponseWriter, r *http.Request) {
 	metricType := chi.URLParam(r, "type")
 	metricName := chi.URLParam(r, "name")
 
-	gauge, counter, err := s.service.GetAccumulated(metricType, metricName)
+	gauge, counter, err := h.service.GetAccumulated(metricType, metricName)
 	if errors.Is(err, service.ErrNotFound) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
