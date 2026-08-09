@@ -2,9 +2,11 @@ package main
 
 import (
 	"flag"
+	"strconv"
 	"time"
 
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/agent"
+	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/config/env"
 )
 
 func main() {
@@ -13,10 +15,62 @@ func main() {
 	pollInterval := flag.Int("p", 2, "poll interval in seconds")
 	flag.Parse()
 
+	addressSet := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "a" {
+			addressSet = true
+		}
+	})
+
+	addressEnv, err := env.Resolve[string](
+		addressSet,
+		*addr,
+		"ADDRESS",
+		func(s string) (string, error) {
+			return s, nil
+		},
+	)
+
+	reportIntervalSet := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "r" {
+			reportIntervalSet = true
+		}
+	})
+
+	reportIntervalEnv, err := env.Resolve[int](
+		reportIntervalSet,
+		*reportInterval,
+		"REPORT_INTERVAL",
+		func(s string) (int, error) {
+			return strconv.Atoi(s)
+		},
+	)
+
+	pollIntervalSet := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "p" {
+			pollIntervalSet = true
+		}
+	})
+
+	pollIntervalEnv, err := env.Resolve[int](
+		pollIntervalSet,
+		*pollInterval,
+		"REPORT_INTERVAL",
+		func(s string) (int, error) {
+			return strconv.Atoi(s)
+		},
+	)
+
+	if err != nil {
+		panic(err)
+	}
+
 	a := agent.New(
-		"http://"+*addr,
-		time.Duration(*pollInterval)*time.Second,
-		time.Duration(*reportInterval)*time.Second,
+		"http://"+*addressEnv,
+		time.Duration(*pollIntervalEnv)*time.Second,
+		time.Duration(*reportIntervalEnv)*time.Second,
 	)
 	go a.CollectMetrics()
 	a.SendMetrics()
