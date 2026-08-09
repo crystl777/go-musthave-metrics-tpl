@@ -7,6 +7,7 @@ import (
 
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/config/env"
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/handler"
+	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/logger"
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/repository"
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/router"
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/service"
@@ -38,7 +39,7 @@ func main() {
 	h := handler.NewMetricsHandler(metrics)
 	r := router.NewMetricsRouter(*h)
 
-	if err := http.ListenAndServe(*addressEnv, r); err != nil {
+	if err := http.ListenAndServe(*addressEnv, logger.WithLogging(r)); err != nil {
 		log.Println(err)
 	}
 }
