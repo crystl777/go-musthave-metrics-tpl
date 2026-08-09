@@ -57,7 +57,7 @@ func main() {
 	pollIntervalEnv, err := env.Resolve[int](
 		pollIntervalSet,
 		*pollInterval,
-		"REPORT_INTERVAL",
+		"POLL_INTERVAL",
 		func(s string) (int, error) {
 			return strconv.Atoi(s)
 		},
