@@ -3,6 +3,7 @@ package service
 import (
 	"testing"
 
+	models "github.com/crystl777/go-musthave-metrics-tpl.git/internal/model"
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/repository"
 )
 
@@ -36,6 +37,58 @@ func TestUpdateCounter(t *testing.T) {
 	}
 	if counter != 5 {
 		t.Errorf("GetCounter(PollCount) = %v, need 5", counter)
+	}
+}
+
+func TestUpdateMetricAndGetMetric(t *testing.T) {
+	storage := repository.NewMemStorage()
+	metrics := NewMetrics(storage)
+
+	gaugeValue := 16.5
+	updated, err := metrics.UpdateMetric(models.Metrics{ID: "Alloc", MType: models.Gauge, Value: &gaugeValue})
+	if err != nil {
+		t.Fatalf("UpdateMetric gauge returned error: %v", err)
+	}
+	if updated.Value == nil || *updated.Value != 16.5 {
+		t.Errorf("UpdateMetric gauge value = %v, want 16.5", updated.Value)
+	}
+
+	got, err := metrics.GetMetric(models.Metrics{ID: "Alloc", MType: models.Gauge})
+	if err != nil {
+		t.Fatalf("GetMetric gauge returned error: %v", err)
+	}
+	if got.Value == nil || *got.Value != 16.5 {
+		t.Errorf("GetMetric gauge = %v, want 16.5", got.Value)
+	}
+
+	var d1, d2 int64 = 2, 3
+	if _, err := metrics.UpdateMetric(models.Metrics{ID: "PollCount", MType: models.Counter, Delta: &d1}); err != nil {
+		t.Fatalf("UpdateMetric counter returned error: %v", err)
+	}
+	updated, err = metrics.UpdateMetric(models.Metrics{ID: "PollCount", MType: models.Counter, Delta: &d2})
+	if err != nil {
+		t.Fatalf("UpdateMetric counter returned error: %v", err)
+	}
+	if updated.Delta == nil || *updated.Delta != 5 {
+		t.Errorf("UpdateMetric counter delta = %v, want 5", updated.Delta)
+	}
+
+	got, err = metrics.GetMetric(models.Metrics{ID: "PollCount", MType: models.Counter})
+	if err != nil {
+		t.Fatalf("GetMetric counter returned error: %v", err)
+	}
+	if got.Delta == nil || *got.Delta != 5 {
+		t.Errorf("GetMetric counter = %v, want 5", got.Delta)
+	}
+
+	if _, err := metrics.UpdateMetric(models.Metrics{ID: "", MType: models.Gauge, Value: &gaugeValue}); err == nil {
+		t.Error("UpdateMetric empty id: expected error")
+	}
+	if _, err := metrics.UpdateMetric(models.Metrics{ID: "Alloc", MType: models.Gauge}); err == nil {
+		t.Error("UpdateMetric missing gauge value: expected error")
+	}
+	if _, err := metrics.GetMetric(models.Metrics{ID: "Missing", MType: models.Gauge}); err == nil {
+		t.Error("GetMetric missing: expected error")
 	}
 }
 

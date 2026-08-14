@@ -9,6 +9,10 @@ func NewMetricsRouter(h handler.MetricsHandler) chi.Router {
 	r := chi.NewRouter()
 	r.Get("/", h.List)
 	r.Post("/update/{type}/{name}/{value}", h.Update)
+	r.Post("/update/", h.UpdateJSON)
+	r.Post("/update", h.UpdateJSON)
 	r.Get("/value/{type}/{name}", h.GetAccumulated)
+	r.Post("/value/", h.ValueJSON)
+	r.Post("/value", h.ValueJSON)
 	return r
 }
