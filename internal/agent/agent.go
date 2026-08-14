@@ -2,6 +2,7 @@ package agent
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"math/rand"
 	"net/http"
@@ -118,11 +119,16 @@ func (a *Agent) sendHTTP(batch []models.Metrics) {
 		if err != nil {
 			continue
 		}
-		req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))
+		gzBody, err := gzipBytes(body)
+		if err != nil {
+			continue
+		}
+		req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(gzBody))
 		if err != nil {
 			continue
 		}
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Content-Encoding", "gzip")
 		resp, err := a.client.Do(req)
 		if err != nil {
 			continue
@@ -132,6 +138,18 @@ func (a *Agent) sendHTTP(batch []models.Metrics) {
 			continue
 		}
 	}
+}
+
+func gzipBytes(data []byte) ([]byte, error) {
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	if _, err := zw.Write(data); err != nil {
+		return nil, err
+	}
+	if err := zw.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 func floatPtr(v float64) *float64 {
