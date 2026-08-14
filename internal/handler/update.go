@@ -1,11 +1,13 @@
 package handler
 
 import (
+	"encoding/json"
 	"errors"
 	"html/template"
 	"net/http"
 	"strconv"
 
+	models "github.com/crystl777/go-musthave-metrics-tpl.git/internal/model"
 	"github.com/crystl777/go-musthave-metrics-tpl.git/internal/service"
 	"github.com/go-chi/chi/v5"
 )
@@ -91,6 +93,60 @@ func (h *MetricsHandler) GetAccumulated(w http.ResponseWriter, r *http.Request) 
 	case "counter":
 		w.Write([]byte(strconv.FormatInt(counter, 10)))
 	}
+}
+
+func (h *MetricsHandler) UpdateJSON(w http.ResponseWriter, r *http.Request) {
+	var m models.Metrics
+	if err := json.NewDecoder(r.Body).Decode(&m); err != nil {
+		http.Error(w, "invalid json", http.StatusBadRequest)
+		return
+	}
+
+	updated, err := h.service.UpdateMetric(m)
+	if err != nil {
+		writeMetricError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
+}
+
+func (h *MetricsHandler) ValueJSON(w http.ResponseWriter, r *http.Request) {
+	var m models.Metrics
+	if err := json.NewDecoder(r.Body).Decode(&m); err != nil {
+		http.Error(w, "invalid json", http.StatusBadRequest)
+		return
+	}
+
+	got, err := h.service.GetMetric(m)
+	if err != nil {
+		writeMetricError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, got)
+}
+
+func writeMetricError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, service.ErrNotFound):
+		http.Error(w, "not found", http.StatusNotFound)
+	case errors.Is(err, service.ErrInvalidType),
+		errors.Is(err, service.ErrInvalidID),
+		errors.Is(err, service.ErrInvalidValue):
+		http.Error(w, err.Error(), http.StatusBadRequest)
+	default:
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	data, err := json.Marshal(v)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_, _ = w.Write(data)
 }
 
 func (h *MetricsHandler) List(w http.ResponseWriter, r *http.Request) {

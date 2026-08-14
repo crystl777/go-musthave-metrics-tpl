@@ -1,11 +1,12 @@
 package agent
 
 import (
+	"bytes"
+	"encoding/json"
 	"math/rand"
 	"net/http"
 	"net/url"
 	"runtime"
-	"strconv"
 	"sync"
 	"time"
 
@@ -96,31 +97,32 @@ func (a *Agent) SendMetrics() {
 }
 
 func (a *Agent) sendHTTP(batch []models.Metrics) {
+	endpoint, err := url.JoinPath(a.serverURL, "update")
+	if err != nil {
+		return
+	}
 	for _, m := range batch {
-		var value string
 		switch m.MType {
 		case models.Gauge:
 			if m.Value == nil {
 				continue
 			}
-			value = strconv.FormatFloat(*m.Value, 'f', -1, 64)
 		case models.Counter:
 			if m.Delta == nil {
 				continue
 			}
-			value = strconv.FormatInt(*m.Delta, 10)
 		default:
 			continue
 		}
-		u, err := a.updateURL(m.MType, m.ID, value)
+		body, err := json.Marshal(m)
 		if err != nil {
 			continue
 		}
-		req, err := http.NewRequest(http.MethodPost, u, nil)
+		req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))
 		if err != nil {
 			continue
 		}
-		req.Header.Set("Content-Type", "text/plain")
+		req.Header.Set("Content-Type", "application/json")
 		resp, err := a.client.Do(req)
 		if err != nil {
 			continue
@@ -130,10 +132,6 @@ func (a *Agent) sendHTTP(batch []models.Metrics) {
 			continue
 		}
 	}
-}
-
-func (a *Agent) updateURL(mType, name, value string) (string, error) {
-	return url.JoinPath(a.serverURL, "update", mType, name, value)
 }
 
 func floatPtr(v float64) *float64 {
