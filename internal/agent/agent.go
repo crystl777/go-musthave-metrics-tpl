@@ -1,11 +1,13 @@
 package agent
 
 import (
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
 	"math/rand"
 	"net/http"
 	"net/url"
 	"runtime"
-	"strconv"
 	"sync"
 	"time"
 
@@ -96,31 +98,37 @@ func (a *Agent) SendMetrics() {
 }
 
 func (a *Agent) sendHTTP(batch []models.Metrics) {
+	endpoint, err := url.JoinPath(a.serverURL, "update")
+	if err != nil {
+		return
+	}
 	for _, m := range batch {
-		var value string
 		switch m.MType {
 		case models.Gauge:
 			if m.Value == nil {
 				continue
 			}
-			value = strconv.FormatFloat(*m.Value, 'f', -1, 64)
 		case models.Counter:
 			if m.Delta == nil {
 				continue
 			}
-			value = strconv.FormatInt(*m.Delta, 10)
 		default:
 			continue
 		}
-		u, err := a.updateURL(m.MType, m.ID, value)
+		body, err := json.Marshal(m)
 		if err != nil {
 			continue
 		}
-		req, err := http.NewRequest(http.MethodPost, u, nil)
+		gzBody, err := gzipBytes(body)
 		if err != nil {
 			continue
 		}
-		req.Header.Set("Content-Type", "text/plain")
+		req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(gzBody))
+		if err != nil {
+			continue
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Content-Encoding", "gzip")
 		resp, err := a.client.Do(req)
 		if err != nil {
 			continue
@@ -132,8 +140,16 @@ func (a *Agent) sendHTTP(batch []models.Metrics) {
 	}
 }
 
-func (a *Agent) updateURL(mType, name, value string) (string, error) {
-	return url.JoinPath(a.serverURL, "update", mType, name, value)
+func gzipBytes(data []byte) ([]byte, error) {
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	if _, err := zw.Write(data); err != nil {
+		return nil, err
+	}
+	if err := zw.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 func floatPtr(v float64) *float64 {
