@@ -16,15 +16,7 @@ func main() {
 	pollInterval := flag.Int("p", 2, "poll interval in seconds")
 	flag.Parse()
 
-	addressSet := false
-	flag.Visit(func(f *flag.Flag) {
-		if f.Name == "a" {
-			addressSet = true
-		}
-	})
-
-	addressEnv, err := env.Resolve[string](
-		addressSet,
+	addressEnv, err := env.Resolve(
 		*addr,
 		"ADDRESS",
 		func(s string) (string, error) {
@@ -35,15 +27,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	reportIntervalSet := false
-	flag.Visit(func(f *flag.Flag) {
-		if f.Name == "r" {
-			reportIntervalSet = true
-		}
-	})
-
-	reportIntervalEnv, err := env.Resolve[int](
-		reportIntervalSet,
+	reportIntervalEnv, err := env.Resolve(
 		*reportInterval,
 		"REPORT_INTERVAL",
 		func(s string) (int, error) {
@@ -54,15 +38,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	pollIntervalSet := false
-	flag.Visit(func(f *flag.Flag) {
-		if f.Name == "p" {
-			pollIntervalSet = true
-		}
-	})
-
-	pollIntervalEnv, err := env.Resolve[int](
-		pollIntervalSet,
+	pollIntervalEnv, err := env.Resolve(
 		*pollInterval,
 		"POLL_INTERVAL",
 		func(s string) (int, error) {

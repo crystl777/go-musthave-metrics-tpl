@@ -22,15 +22,7 @@ func main() {
 	restore := flag.Bool("r", true, "restore metrics from file")
 	flag.Parse()
 
-	addressSet := false
-	flag.Visit(func(f *flag.Flag) {
-		if f.Name == "a" {
-			addressSet = true
-		}
-	})
-
-	addressEnv, err := env.Resolve[string](
-		addressSet,
+	addressEnv, err := env.Resolve(
 		*addr,
 		"ADDRESS",
 		func(s string) (string, error) {
@@ -41,15 +33,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	storeIntervalSet := false
-	flag.Visit(func(f *flag.Flag) {
-		if f.Name == "i" {
-			storeIntervalSet = true
-		}
-	})
-
-	storeIntervalEnv, err := env.Resolve[int](
-		storeIntervalSet,
+	storeIntervalEnv, err := env.Resolve(
 		*storeInterval,
 		"STORE_INTERVAL",
 		func(s string) (int, error) {
@@ -60,15 +44,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	filePathSet := false
-	flag.Visit(func(f *flag.Flag) {
-		if f.Name == "f" {
-			filePathSet = true
-		}
-	})
-
-	filePathEnv, err := env.Resolve[string](
-		filePathSet,
+	filePathEnv, err := env.Resolve(
 		*filePath,
 		"FILE_STORAGE_PATH",
 		func(s string) (string, error) {
@@ -79,15 +55,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	restoreSet := false
-	flag.Visit(func(f *flag.Flag) {
-		if f.Name == "r" {
-			restoreSet = true
-		}
-	})
-
-	restoreEnv, err := env.Resolve[bool](
-		restoreSet,
+	restoreEnv, err := env.Resolve(
 		*restore,
 		"RESTORE",
 		func(s string) (bool, error) {
