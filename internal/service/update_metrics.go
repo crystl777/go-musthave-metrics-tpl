@@ -8,8 +8,8 @@ import (
 )
 
 type MetricsStorage interface {
-	UpdateGauge(name string, value float64)
-	UpdateCounter(name string, value int64)
+	UpdateGauge(name string, value float64) error
+	UpdateCounter(name string, value int64) error
 	GetGauge(name string) (float64, bool)
 	GetCounter(name string) (int64, bool)
 	GetGauges() map[string]float64
@@ -37,13 +37,11 @@ func NewMetrics(storage MetricsStorage) *Metrics {
 }
 
 func (s *Metrics) UpdateGauge(name string, value float64) error {
-	s.storage.UpdateGauge(name, value)
-	return nil
+	return s.storage.UpdateGauge(name, value)
 }
 
 func (s *Metrics) UpdateCounter(name string, value int64) error {
-	s.storage.UpdateCounter(name, value)
-	return nil
+	return s.storage.UpdateCounter(name, value)
 }
 
 func (s *Metrics) UpdateMetric(m models.Metrics) (models.Metrics, error) {

@@ -22,18 +22,24 @@ func NewFileStorage(mem *MemStorage, path string, syncSave bool) *FileStorage {
 	}
 }
 
-func (f *FileStorage) UpdateGauge(name string, value float64) {
-	f.MemStorage.UpdateGauge(name, value)
-	if f.syncSave {
-		_ = f.Save()
+func (f *FileStorage) UpdateGauge(name string, value float64) error {
+	if err := f.MemStorage.UpdateGauge(name, value); err != nil {
+		return err
 	}
+	if f.syncSave {
+		return f.Save()
+	}
+	return nil
 }
 
-func (f *FileStorage) UpdateCounter(name string, value int64) {
-	f.MemStorage.UpdateCounter(name, value)
-	if f.syncSave {
-		_ = f.Save()
+func (f *FileStorage) UpdateCounter(name string, value int64) error {
+	if err := f.MemStorage.UpdateCounter(name, value); err != nil {
+		return err
 	}
+	if f.syncSave {
+		return f.Save()
+	}
+	return nil
 }
 
 func (f *FileStorage) Save() error {
@@ -77,7 +83,9 @@ func (f *FileStorage) Read() error {
 		switch item.MType {
 		case models.Gauge:
 			if item.Value != nil {
-				f.MemStorage.UpdateGauge(item.ID, *item.Value)
+				if err := f.MemStorage.UpdateGauge(item.ID, *item.Value); err != nil {
+					return err
+				}
 			}
 		case models.Counter:
 			if item.Delta != nil {

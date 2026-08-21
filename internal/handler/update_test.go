@@ -123,8 +123,12 @@ func TestUpdate(t *testing.T) {
 
 func TestGetAccumulated(t *testing.T) {
 	h, storage := newTestHandler()
-	storage.UpdateGauge("Alloc", 42.5)
-	storage.UpdateCounter("PollCount", 7)
+	if err := storage.UpdateGauge("Alloc", 42.5); err != nil {
+		t.Fatalf("UpdateGauge: %v", err)
+	}
+	if err := storage.UpdateCounter("PollCount", 7); err != nil {
+		t.Fatalf("UpdateCounter: %v", err)
+	}
 
 	tests := []struct {
 		name       string
@@ -187,8 +191,12 @@ func TestGetAccumulated(t *testing.T) {
 
 func TestList(t *testing.T) {
 	h, storage := newTestHandler()
-	storage.UpdateGauge("Alloc", 16.5)
-	storage.UpdateCounter("PollCount", 3)
+	if err := storage.UpdateGauge("Alloc", 16.5); err != nil {
+		t.Fatalf("UpdateGauge: %v", err)
+	}
+	if err := storage.UpdateCounter("PollCount", 3); err != nil {
+		t.Fatalf("UpdateCounter: %v", err)
+	}
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rr := httptest.NewRecorder()
@@ -312,8 +320,12 @@ func TestUpdateJSON(t *testing.T) {
 
 func TestValueJSON(t *testing.T) {
 	h, storage := newTestHandler()
-	storage.UpdateGauge("Alloc", 42.5)
-	storage.UpdateCounter("PollCount", 7)
+	if err := storage.UpdateGauge("Alloc", 42.5); err != nil {
+		t.Fatalf("UpdateGauge: %v", err)
+	}
+	if err := storage.UpdateCounter("PollCount", 7); err != nil {
+		t.Fatalf("UpdateCounter: %v", err)
+	}
 
 	tests := []struct {
 		name       string

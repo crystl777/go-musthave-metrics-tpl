@@ -8,8 +8,12 @@ import (
 func TestFileStorageSaveLoad(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "metrics.json")
 	fs := NewFileStorage(NewMemStorage(), path, false)
-	fs.UpdateGauge("LastGC", 125.5)
-	fs.UpdateCounter("NumGC", 42)
+	if err := fs.UpdateGauge("LastGC", 125.5); err != nil {
+		t.Fatalf("UpdateGauge: %v", err)
+	}
+	if err := fs.UpdateCounter("NumGC", 42); err != nil {
+		t.Fatalf("UpdateCounter: %v", err)
+	}
 
 	if err := fs.Save(); err != nil {
 		t.Fatalf("Save: %v", err)
