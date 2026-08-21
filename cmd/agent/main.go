@@ -2,6 +2,7 @@ package main
 
 import (
 	"flag"
+	"log"
 	"strconv"
 	"time"
 
@@ -30,6 +31,9 @@ func main() {
 			return s, nil
 		},
 	)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	reportIntervalSet := false
 	flag.Visit(func(f *flag.Flag) {
@@ -46,6 +50,9 @@ func main() {
 			return strconv.Atoi(s)
 		},
 	)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	pollIntervalSet := false
 	flag.Visit(func(f *flag.Flag) {
@@ -62,9 +69,8 @@ func main() {
 			return strconv.Atoi(s)
 		},
 	)
-
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
 	a := agent.New(
