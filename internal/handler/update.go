@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"html/template"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -47,7 +48,7 @@ func (h *MetricsHandler) Update(w http.ResponseWriter, r *http.Request) {
 		}
 		err = h.service.UpdateGauge(metricName, v)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeInternalError(w, err)
 			return
 		}
 
@@ -59,7 +60,7 @@ func (h *MetricsHandler) Update(w http.ResponseWriter, r *http.Request) {
 		}
 		err = h.service.UpdateCounter(metricName, v)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeInternalError(w, err)
 			return
 		}
 	default:
@@ -134,14 +135,19 @@ func writeMetricError(w http.ResponseWriter, err error) {
 		errors.Is(err, service.ErrInvalidValue):
 		http.Error(w, err.Error(), http.StatusBadRequest)
 	default:
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeInternalError(w, err)
 	}
+}
+
+func writeInternalError(w http.ResponseWriter, err error) {
+	slog.Error("internal server error", "err", err)
+	http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	data, err := json.Marshal(v)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeInternalError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -153,6 +159,6 @@ func (h *MetricsHandler) List(w http.ResponseWriter, r *http.Request) {
 	items := h.service.ListAll()
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := metricsPageTmpl.Execute(w, items); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeInternalError(w, err)
 	}
 }
