@@ -1,7 +1,8 @@
 package agent
 
 import (
-	"io"
+	"compress/gzip"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -11,15 +12,21 @@ import (
 )
 
 func TestSendHTTP(t *testing.T) {
-	var gotMethod, gotPath, gotCT string
+	var gotMethod, gotPath, gotCT, gotCE string
+	var got models.Metrics
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotMethod = r.Method
 		gotPath = r.URL.Path
 		gotCT = r.Header.Get("Content-Type")
-		_, err := io.Copy(io.Discard, r.Body)
+		gotCE = r.Header.Get("Content-Encoding")
+		zr, err := gzip.NewReader(r.Body)
 		if err != nil {
-			t.Fatalf("IO copy returned error: %v", err)
+			t.Errorf("gzip.NewReader: %v", err)
 			return
+		}
+		defer zr.Close()
+		if err := json.NewDecoder(zr).Decode(&got); err != nil {
+			t.Errorf("decode body: %v", err)
 		}
 		w.WriteHeader(http.StatusOK)
 	}))
@@ -32,10 +39,16 @@ func TestSendHTTP(t *testing.T) {
 	if gotMethod != http.MethodPost {
 		t.Errorf("method = %q, need POST", gotMethod)
 	}
-	if gotPath != "/update/gauge/Alloc/42.5" {
-		t.Errorf("path = %q, need /update/gauge/Alloc/42.5", gotPath)
+	if gotPath != "/update" {
+		t.Errorf("path = %q, need /update", gotPath)
 	}
-	if gotCT != "text/plain" {
-		t.Errorf("Content-Type = %q, need text/plain", gotCT)
+	if gotCT != "application/json" {
+		t.Errorf("Content-Type = %q, need application/json", gotCT)
+	}
+	if gotCE != "gzip" {
+		t.Errorf("Content-Encoding = %q, need gzip", gotCE)
+	}
+	if got.ID != "Alloc" || got.MType != models.Gauge || got.Value == nil || *got.Value != 42.5 {
+		t.Errorf("body = %+v, need gauge Alloc=42.5", got)
 	}
 }

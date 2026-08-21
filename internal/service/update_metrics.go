@@ -3,11 +3,13 @@ package service
 import (
 	"errors"
 	"fmt"
+
+	models "github.com/crystl777/go-musthave-metrics-tpl.git/internal/model"
 )
 
 type MetricsStorage interface {
-	UpdateGauge(name string, value float64)
-	UpdateCounter(name string, value int64)
+	UpdateGauge(name string, value float64) error
+	UpdateCounter(name string, value int64) error
 	GetGauge(name string) (float64, bool)
 	GetCounter(name string) (int64, bool)
 	GetGauges() map[string]float64
@@ -25,6 +27,8 @@ type MetricItem struct {
 
 var ErrNotFound = errors.New("metric not found")
 var ErrInvalidType = errors.New("invalid metric type")
+var ErrInvalidID = errors.New("invalid metric id")
+var ErrInvalidValue = errors.New("invalid metric value")
 
 func NewMetrics(storage MetricsStorage) *Metrics {
 	return &Metrics{
@@ -33,13 +37,61 @@ func NewMetrics(storage MetricsStorage) *Metrics {
 }
 
 func (s *Metrics) UpdateGauge(name string, value float64) error {
-	s.storage.UpdateGauge(name, value)
-	return nil
+	return s.storage.UpdateGauge(name, value)
 }
 
 func (s *Metrics) UpdateCounter(name string, value int64) error {
-	s.storage.UpdateCounter(name, value)
-	return nil
+	return s.storage.UpdateCounter(name, value)
+}
+
+func (s *Metrics) UpdateMetric(m models.Metrics) (models.Metrics, error) {
+	if m.ID == "" {
+		return models.Metrics{}, ErrInvalidID
+	}
+	switch m.MType {
+	case models.Gauge:
+		if m.Value == nil {
+			return models.Metrics{}, ErrInvalidValue
+		}
+		if err := s.UpdateGauge(m.ID, *m.Value); err != nil {
+			return models.Metrics{}, err
+		}
+		value, _ := s.storage.GetGauge(m.ID)
+		return models.Metrics{ID: m.ID, MType: models.Gauge, Value: &value}, nil
+	case models.Counter:
+		if m.Delta == nil {
+			return models.Metrics{}, ErrInvalidValue
+		}
+		if err := s.UpdateCounter(m.ID, *m.Delta); err != nil {
+			return models.Metrics{}, err
+		}
+		delta, _ := s.storage.GetCounter(m.ID)
+		return models.Metrics{ID: m.ID, MType: models.Counter, Delta: &delta}, nil
+	default:
+		return models.Metrics{}, fmt.Errorf("%w: %s", ErrInvalidType, m.MType)
+	}
+}
+
+func (s *Metrics) GetMetric(m models.Metrics) (models.Metrics, error) {
+	if m.ID == "" {
+		return models.Metrics{}, ErrInvalidID
+	}
+	switch m.MType {
+	case models.Gauge:
+		value, ok := s.storage.GetGauge(m.ID)
+		if !ok {
+			return models.Metrics{}, fmt.Errorf("%w: %q", ErrNotFound, m.ID)
+		}
+		return models.Metrics{ID: m.ID, MType: models.Gauge, Value: &value}, nil
+	case models.Counter:
+		delta, ok := s.storage.GetCounter(m.ID)
+		if !ok {
+			return models.Metrics{}, fmt.Errorf("%w: %q", ErrNotFound, m.ID)
+		}
+		return models.Metrics{ID: m.ID, MType: models.Counter, Delta: &delta}, nil
+	default:
+		return models.Metrics{}, fmt.Errorf("%w: %s", ErrInvalidType, m.MType)
+	}
 }
 
 func (s *Metrics) GetAccumulated(typeName, name string) (float64, int64, error) {
