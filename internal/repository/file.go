@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 
 	models "github.com/crystl777/go-musthave-metrics-tpl.git/internal/model"
 )
@@ -14,12 +15,18 @@ type FileStorage struct {
 	syncSave bool
 }
 
-func NewFileStorage(mem *MemStorage, path string, syncSave bool) *FileStorage {
-	return &FileStorage{
+func NewFileStorage(mem *MemStorage, path string, syncSave, restore bool) (*FileStorage, error) {
+	f := &FileStorage{
 		MemStorage: mem,
 		path:       path,
 		syncSave:   syncSave,
 	}
+	if restore {
+		if err := f.load(); err != nil {
+			return nil, err
+		}
+	}
+	return f, nil
 }
 
 func (f *FileStorage) UpdateGauge(name string, value float64) error {
@@ -59,10 +66,30 @@ func (f *FileStorage) Save() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(f.path, data, 0o644)
+
+	dir := filepath.Dir(f.path)
+	tmp, err := os.CreateTemp(dir, filepath.Base(f.path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	defer func() { _ = os.Remove(tmpName) }()
+
+	if err := tmp.Chmod(0o644); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmpName, f.path)
 }
 
-func (f *FileStorage) Read() error {
+func (f *FileStorage) load() error {
 	data, err := os.ReadFile(f.path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil

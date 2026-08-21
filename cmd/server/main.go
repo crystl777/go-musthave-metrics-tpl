@@ -67,11 +67,9 @@ func main() {
 	}
 
 	mem := repository.NewMemStorage()
-	storage := repository.NewFileStorage(mem, *filePathEnv, *storeIntervalEnv == 0)
-	if *restoreEnv {
-		if err := storage.Read(); err != nil {
-			log.Fatal(err)
-		}
+	storage, err := repository.NewFileStorage(mem, *filePathEnv, *storeIntervalEnv == 0, *restoreEnv)
+	if err != nil {
+		log.Fatal(err)
 	}
 
 	metrics := service.NewMetrics(storage)

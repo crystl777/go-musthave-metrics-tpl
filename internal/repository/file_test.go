@@ -7,7 +7,10 @@ import (
 
 func TestFileStorageSaveLoad(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "metrics.json")
-	fs := NewFileStorage(NewMemStorage(), path, false)
+	fs, err := NewFileStorage(NewMemStorage(), path, false, false)
+	if err != nil {
+		t.Fatalf("NewFileStorage: %v", err)
+	}
 	if err := fs.UpdateGauge("LastGC", 125.5); err != nil {
 		t.Fatalf("UpdateGauge: %v", err)
 	}
@@ -19,9 +22,9 @@ func TestFileStorageSaveLoad(t *testing.T) {
 		t.Fatalf("Save: %v", err)
 	}
 
-	restored := NewFileStorage(NewMemStorage(), path, false)
-	if err := restored.Read(); err != nil {
-		t.Fatalf("Read: %v", err)
+	restored, err := NewFileStorage(NewMemStorage(), path, false, true)
+	if err != nil {
+		t.Fatalf("NewFileStorage restore: %v", err)
 	}
 	gauge, ok := restored.GetGauge("LastGC")
 	if !ok || gauge != 125.5 {
